@@ -1,0 +1,1098 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Schedule · 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:          #f4f3ef;
+  --bg2:         #eceae4;
+  --surface:     #ffffff;
+  --surface2:    #f9f8f5;
+  --border:      #dedad2;
+  --border2:     #c8c4ba;
+
+  --ink:         #1a1916;
+  --ink2:        #5a5750;
+  --ink3:        #9b9790;
+
+  --del:         #1a5fb4;
+  --del-light:   #ddeafc;
+  --del-mid:     #5a9cf5;
+  --del-border:  #8ab4f8;
+
+  --biz:         #8b4513;
+  --biz-light:   #fdecd8;
+  --biz-mid:     #d4722a;
+  --biz-border:  #e8a070;
+
+  --ops:         #1a6b3a;
+  --ops-light:   #d8f4e4;
+  --ops-mid:     #3aaa6a;
+  --ops-border:  #7dd4a8;
+
+  --today:       #c0392b;
+  --inprog:      #c0392b;
+
+  --ff-disp:   'Instrument Serif', Georgia, serif;
+  --ff-ui:     'Figtree', sans-serif;
+  --ff-mono:   'IBM Plex Mono', monospace;
+
+  --bar-h:       30px;
+  --row-h:       44px;
+  --lh-h:        38px;  /* lane heading height */
+  --header-h:    72px;
+  --label-w:     272px;
+  --day-w:       3.6;   /* px per day — adjust via zoom */
+}
+
+html, body {
+  font-family: var(--ff-ui);
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  font-size: 13px;
+}
+
+/* ═══════════════════════════════════════════════
+   TOPBAR
+═══════════════════════════════════════════════ */
+#topbar {
+  position: sticky; top: 0; z-index: 60;
+  background: var(--surface);
+  border-bottom: 1.5px solid var(--border2);
+  display: flex; align-items: center; gap: 0;
+  height: 52px;
+  box-shadow: 0 1px 8px rgba(0,0,0,.06);
+}
+
+.tb-brand {
+  padding: 0 20px;
+  border-right: 1px solid var(--border);
+  height: 100%;
+  display: flex; align-items: center; gap: 10px;
+  flex-shrink: 0;
+}
+.tb-brand h1 {
+  font-family: var(--ff-disp);
+  font-size: 18px;
+  font-style: italic;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.tb-brand .sub {
+  font-family: var(--ff-mono);
+  font-size: 10px;
+  color: var(--ink3);
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+
+.tb-legend {
+  display: flex; align-items: center; gap: 2px;
+  padding: 0 16px;
+  border-right: 1px solid var(--border);
+  height: 100%;
+  flex-shrink: 0;
+}
+.leg {
+  display: flex; align-items: center; gap: 5px;
+  padding: 4px 8px; border-radius: 4px;
+  font-size: 11px; font-weight: 500; color: var(--ink2);
+  cursor: pointer; user-select: none;
+  transition: background .15s;
+}
+.leg:hover { background: var(--bg2); }
+.leg.muted { opacity: .35; }
+.leg-swatch {
+  width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0;
+}
+
+.tb-controls {
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 16px;
+  margin-left: auto;
+}
+.tb-btn {
+  display: flex; align-items: center; gap: 5px;
+  padding: 5px 12px; border-radius: 5px;
+  border: 1px solid var(--border2);
+  background: var(--surface);
+  font-family: var(--ff-ui); font-size: 11px; font-weight: 600;
+  color: var(--ink2); cursor: pointer;
+  transition: all .15s;
+  white-space: nowrap;
+}
+.tb-btn:hover { background: var(--bg2); border-color: var(--border2); color: var(--ink); }
+.tb-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+.tb-btn svg { flex-shrink: 0; }
+
+.zoom-group {
+  display: flex; align-items: center; gap: 0;
+  border: 1px solid var(--border2); border-radius: 5px; overflow: hidden;
+}
+.zoom-btn {
+  padding: 5px 10px;
+  background: var(--surface);
+  border: none; border-right: 1px solid var(--border);
+  font-size: 13px; cursor: pointer; color: var(--ink2);
+  transition: background .1s;
+  line-height: 1;
+}
+.zoom-btn:last-child { border-right: none; }
+.zoom-btn:hover { background: var(--bg2); }
+.zoom-lbl {
+  padding: 5px 8px;
+  font-family: var(--ff-mono); font-size: 10px; color: var(--ink3);
+  background: var(--bg2); border-right: 1px solid var(--border);
+  min-width: 42px; text-align: center;
+}
+
+/* ═══════════════════════════════════════════════
+   MAIN LAYOUT
+═══════════════════════════════════════════════ */
+#gantt-outer {
+  display: flex;
+  overflow: hidden;
+  height: calc(100vh - 52px);
+}
+
+/* LABEL PANEL */
+#label-panel {
+  width: var(--label-w);
+  flex-shrink: 0;
+  overflow: hidden;
+  border-right: 1.5px solid var(--border2);
+  background: var(--surface);
+  display: flex; flex-direction: column;
+  position: relative; z-index: 10;
+}
+#label-header {
+  height: var(--header-h);
+  flex-shrink: 0;
+  border-bottom: 1.5px solid var(--border2);
+  display: flex; align-items: flex-end;
+  padding: 0 16px 10px;
+  font-family: var(--ff-mono); font-size: 9px;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--ink3);
+  background: var(--surface2);
+}
+#label-scroll {
+  overflow-y: auto;
+  flex: 1;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border2) transparent;
+}
+
+.lane-group {}
+.lane-hdr {
+  position: sticky; top: 0; z-index: 5;
+  height: var(--lh-h);
+  display: flex; align-items: center;
+  padding: 0 12px 0 16px;
+  gap: 8px;
+  font-size: 10px; font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer; user-select: none;
+}
+.lane-hdr:hover .lane-toggle { opacity: 1; }
+.lane-hdr.delivery  { color: var(--del); background: color-mix(in srgb, var(--del-light) 60%, var(--surface)); }
+.lane-hdr.bizdev    { color: var(--biz); background: color-mix(in srgb, var(--biz-light) 60%, var(--surface)); }
+.lane-hdr.ops       { color: var(--ops); background: color-mix(in srgb, var(--ops-light) 60%, var(--surface)); }
+.lane-hdr .count {
+  margin-left: auto;
+  font-family: var(--ff-mono); font-size: 10px; opacity: .6;
+}
+.lane-toggle {
+  opacity: 0; font-size: 11px; transition: opacity .15s;
+}
+
+.task-row {
+  height: var(--row-h);
+  display: flex; align-items: center;
+  padding: 0 12px 0 20px;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background .1s;
+}
+.task-row:hover { background: var(--bg2); }
+.task-row.highlighted { background: #fff3e0; }
+.task-num {
+  font-family: var(--ff-mono); font-size: 9px;
+  color: var(--ink3); width: 16px; flex-shrink: 0;
+}
+.task-pip {
+  width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+}
+.task-name {
+  font-size: 11px; font-weight: 500; color: var(--ink2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  flex: 1;
+  transition: color .1s;
+}
+.task-row:hover .task-name,
+.task-row.highlighted .task-name { color: var(--ink); }
+.lane-spacer { height: 8px; background: var(--bg); border-bottom: 1px solid var(--border); }
+
+/* ═══════════════════════════════════════════════
+   CHART PANEL
+═══════════════════════════════════════════════ */
+#chart-panel {
+  flex: 1; min-width: 0;
+  overflow: auto;
+  position: relative;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border2) transparent;
+}
+
+/* sticky header inside chart-panel */
+#chart-header {
+  position: sticky; top: 0; z-index: 8;
+  height: var(--header-h);
+  background: var(--surface2);
+  border-bottom: 1.5px solid var(--border2);
+  box-shadow: 0 2px 6px rgba(0,0,0,.04);
+}
+
+.month-strip {
+  display: flex;
+  height: 36px;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+}
+.month-cell {
+  position: absolute;
+  height: 100%;
+  display: flex; align-items: center;
+  padding: 0 10px;
+  font-family: var(--ff-ui); font-weight: 700; font-size: 12px;
+  color: var(--ink2);
+  border-right: 1px solid var(--border2);
+  overflow: hidden;
+  letter-spacing: .01em;
+}
+.month-cell.even { background: var(--bg2); }
+
+.week-strip {
+  display: flex;
+  height: 36px;
+  position: relative;
+}
+.week-cell {
+  position: absolute;
+  height: 100%;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 1px;
+  border-right: 1px solid var(--border);
+  overflow: hidden;
+}
+.week-cell.today-col {
+  background: rgba(192,57,43,.06);
+  border-right-color: var(--today);
+}
+.wk-n { font-family: var(--ff-mono); font-size: 8px; color: var(--ink3); line-height: 1; }
+.wk-d { font-family: var(--ff-mono); font-size: 9px; color: var(--ink2); line-height: 1; }
+
+/* chart body */
+#chart-canvas {
+  position: relative;
+}
+
+/* vertical grid */
+.vgrid-line {
+  position: absolute; top: 0; bottom: 0; width: 1px;
+  pointer-events: none;
+}
+
+/* lane rows */
+.chart-lane {
+  position: relative;
+}
+.chart-lane-hdr {
+  height: var(--lh-h);
+  border-bottom: 1px solid var(--border);
+}
+.chart-lane-hdr.delivery { background: color-mix(in srgb, var(--del-light) 30%, transparent); }
+.chart-lane-hdr.bizdev   { background: color-mix(in srgb, var(--biz-light) 30%, transparent); }
+.chart-lane-hdr.ops      { background: color-mix(in srgb, var(--ops-light) 30%, transparent); }
+
+.chart-task-row {
+  height: var(--row-h);
+  position: relative;
+  border-bottom: 1px solid var(--border);
+}
+.chart-task-row:nth-child(odd)  { background: rgba(255,255,255,.7); }
+.chart-task-row:nth-child(even) { background: rgba(244,243,239,.5); }
+.chart-task-row.highlighted { background: #fff8f0 !important; }
+.chart-task-row:hover       { background: rgba(255,248,235,.8) !important; }
+
+.chart-lane-spacer { height: 8px; background: var(--bg2); border-bottom: 1px solid var(--border); }
+
+/* task bars */
+.bar {
+  position: absolute;
+  top: 50%; transform: translateY(-50%);
+  height: var(--bar-h);
+  border-radius: 5px;
+  display: flex; align-items: center;
+  padding: 0 9px;
+  font-family: var(--ff-mono); font-size: 9px; font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  cursor: pointer;
+  transition: filter .15s, box-shadow .15s, transform .12s;
+  border-width: 1px; border-style: solid;
+  z-index: 3;
+  user-select: none;
+}
+.bar:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 3px 12px rgba(0,0,0,.18);
+  transform: translateY(calc(-50% - 1px));
+  z-index: 7;
+}
+.bar.delivery {
+  background: linear-gradient(135deg, var(--del-light), color-mix(in srgb, var(--del-light) 40%, white));
+  border-color: var(--del-border); color: var(--del);
+}
+.bar.bizdev {
+  background: linear-gradient(135deg, var(--biz-light), color-mix(in srgb, var(--biz-light) 40%, white));
+  border-color: var(--biz-border); color: var(--biz);
+}
+.bar.ops {
+  background: linear-gradient(135deg, var(--ops-light), color-mix(in srgb, var(--ops-light) 40%, white));
+  border-color: var(--ops-border); color: var(--ops);
+}
+.bar.inprog {
+  border-width: 1.5px;
+  box-shadow: 0 0 0 2px rgba(192,57,43,.25);
+}
+.bar.inprog.delivery { border-color: var(--inprog); }
+.bar.inprog.bizdev   { border-color: var(--inprog); }
+.bar.inprog.ops      { border-color: var(--inprog); }
+.bar.dimmed { opacity: .15; filter: grayscale(.5); }
+.bar .bar-label { overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+
+/* progress strip inside bar */
+.bar-progress {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  border-radius: 5px 0 0 5px;
+  pointer-events: none; opacity: .25;
+}
+.delivery .bar-progress { background: var(--del-mid); }
+.bizdev   .bar-progress { background: var(--biz-mid); }
+.ops      .bar-progress { background: var(--ops-mid); }
+
+/* today line */
+#today-line {
+  position: absolute; top: 0; bottom: 0; width: 2px;
+  background: var(--today);
+  pointer-events: none; z-index: 9;
+}
+#today-flag {
+  position: absolute; top: -2px; left: 50%;
+  transform: translateX(-50%);
+  background: var(--today); color: #fff;
+  font-family: var(--ff-mono); font-size: 7px; font-weight: 500;
+  padding: 1px 4px; border-radius: 2px;
+  letter-spacing: .06em; white-space: nowrap;
+}
+
+/* dep SVG */
+#dep-svg {
+  position: absolute; top: 0; left: 0;
+  pointer-events: none; z-index: 5;
+  overflow: visible;
+}
+
+/* ═══════════════════════════════════════════════
+   TOOLTIP
+═══════════════════════════════════════════════ */
+#tip {
+  position: fixed; z-index: 200;
+  width: 290px;
+  background: var(--surface);
+  border: 1.5px solid var(--border2);
+  border-radius: 10px;
+  box-shadow: 0 8px 40px rgba(0,0,0,.15), 0 2px 8px rgba(0,0,0,.08);
+  padding: 14px 16px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity .15s, transform .15s;
+}
+#tip.show { opacity: 1; transform: translateY(0); }
+.tip-cat {
+  font-family: var(--ff-mono); font-size: 8px; font-weight: 500;
+  letter-spacing: .1em; text-transform: uppercase;
+  margin-bottom: 5px;
+}
+.tip-cat.delivery { color: var(--del); }
+.tip-cat.bizdev   { color: var(--biz); }
+.tip-cat.ops      { color: var(--ops); }
+.tip-title { font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 10px; line-height: 1.35; }
+.tip-grid {
+  display: grid; grid-template-columns: 72px 1fr;
+  gap: 4px 8px; margin-bottom: 10px;
+}
+.tip-lbl { font-size: 10px; color: var(--ink3); font-family: var(--ff-mono); }
+.tip-val { font-size: 10px; color: var(--ink2); font-family: var(--ff-mono); }
+.tip-dep-row { font-size: 10px; color: var(--ink3); }
+.tip-dep-row span { color: var(--ink2); }
+.tip-notes {
+  font-size: 11px; color: var(--ink2); line-height: 1.55;
+  border-top: 1px solid var(--border); padding-top: 9px; margin-top: 2px;
+}
+
+/* ═══════════════════════════════════════════════
+   TASK DETAIL SIDEBAR
+═══════════════════════════════════════════════ */
+#sidebar {
+  position: fixed; right: 0; top: 52px; bottom: 0;
+  width: 280px; z-index: 50;
+  background: var(--surface);
+  border-left: 1.5px solid var(--border2);
+  box-shadow: -4px 0 24px rgba(0,0,0,.08);
+  transform: translateX(100%);
+  transition: transform .25s cubic-bezier(.22,.68,0,1.2);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+#sidebar.open { transform: translateX(0); }
+#sidebar-hdr {
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+}
+#sidebar-title { font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.35; flex: 1; }
+#sidebar-close {
+  width: 24px; height: 24px; border-radius: 4px;
+  border: 1px solid var(--border); background: transparent;
+  cursor: pointer; font-size: 14px; color: var(--ink2);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+#sidebar-close:hover { background: var(--bg2); }
+#sidebar-body { padding: 14px 16px; overflow-y: auto; flex: 1; }
+.sb-row { margin-bottom: 10px; }
+.sb-lbl { font-family: var(--ff-mono); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink3); margin-bottom: 3px; }
+.sb-val { font-size: 12px; color: var(--ink2); line-height: 1.5; }
+.sb-notes { font-size: 12px; color: var(--ink2); line-height: 1.6; }
+.dep-chip {
+  display: inline-flex; align-items: center;
+  padding: 2px 7px; border-radius: 12px;
+  font-family: var(--ff-mono); font-size: 10px;
+  margin: 2px 2px 2px 0;
+  cursor: pointer;
+  transition: opacity .1s;
+}
+.dep-chip:hover { opacity: .75; }
+.dep-chip.delivery { background: var(--del-light); color: var(--del); border: 1px solid var(--del-border); }
+.dep-chip.bizdev   { background: var(--biz-light); color: var(--biz); border: 1px solid var(--biz-border); }
+.dep-chip.ops      { background: var(--ops-light); color: var(--ops); border: 1px solid var(--ops-border); }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div id="topbar">
+  <div class="tb-brand">
+    <div>
+      <h1>Project Schedule</h1>
+      <div class="sub">MAY – DEC 2026 · 32 TASKS</div>
+    </div>
+  </div>
+
+  <div class="tb-legend">
+    <div class="leg" data-cat="delivery" onclick="toggleCat('delivery')">
+      <div class="leg-swatch" style="background:var(--del-mid)"></div> Delivery
+    </div>
+    <div class="leg" data-cat="bizdev" onclick="toggleCat('bizdev')">
+      <div class="leg-swatch" style="background:var(--biz-mid)"></div> Biz Dev
+    </div>
+    <div class="leg" data-cat="ops" onclick="toggleCat('ops')">
+      <div class="leg-swatch" style="background:var(--ops-mid)"></div> Operations
+    </div>
+    <div class="leg" style="margin-left:4px;cursor:default">
+      <div class="leg-swatch" style="background:var(--inprog);border-radius:50%"></div> In Progress
+    </div>
+  </div>
+
+  <div class="tb-controls">
+    <button class="tb-btn active" id="dep-btn" onclick="toggleDeps()">
+      <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2 6.5h9M7.5 3l3.5 3.5L7.5 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Dependencies
+    </button>
+    <button class="tb-btn" onclick="scrollToToday()">
+      <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.5"/><circle cx="6" cy="6" r="1.5" fill="currentColor"/></svg>
+      Today
+    </button>
+    <div class="zoom-group">
+      <button class="zoom-btn" onclick="zoom(-0.5)" title="Zoom out">−</button>
+      <div class="zoom-lbl" id="zoom-lbl">100%</div>
+      <button class="zoom-btn" onclick="zoom(+0.5)" title="Zoom in">+</button>
+    </div>
+  </div>
+</div>
+
+<div id="gantt-outer">
+  <!-- LABEL PANEL -->
+  <div id="label-panel">
+    <div id="label-header">Task / Swim Lane</div>
+    <div id="label-scroll"></div>
+  </div>
+
+  <!-- CHART PANEL -->
+  <div id="chart-panel">
+    <div id="chart-header"></div>
+    <div id="chart-canvas">
+      <div id="today-line"><div id="today-flag">TODAY</div></div>
+      <svg id="dep-svg"></svg>
+    </div>
+  </div>
+</div>
+
+<!-- TOOLTIP -->
+<div id="tip"></div>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div id="sidebar-hdr">
+    <div id="sidebar-title"></div>
+    <button id="sidebar-close" onclick="closeSidebar()">✕</button>
+  </div>
+  <div id="sidebar-body"></div>
+</div>
+
+<script>
+/* ═════════════════════════════════════════════════
+   DATA
+═════════════════════════════════════════════════ */
+const TASKS = [
+  {id:1,  title:"Kick-off: DoD Digital Modernisation Engagement",    cat:"bizdev",   start:"2026-05-20",end:"2026-05-27",status:"inprog", notes:"Initial scoping calls and stakeholder mapping for new DoD account."},
+  {id:2,  title:"Power Platform IL4 Environment Assessment",         cat:"delivery", start:"2026-05-22",end:"2026-06-05",status:"inprog", notes:"Evaluate client tenant readiness for IL4 Power Platform deployment."},
+  {id:3,  title:"Q2 Pipeline Review & Go/No-Go Decisions",           cat:"ops",      start:"2026-05-26",end:"2026-05-28",status:"inprog", notes:"Leadership review of active pursuits; update CRM and resource plan."},
+  {id:4,  title:"Staff Augmentation RFP Response — NAVSEA",          cat:"bizdev",   start:"2026-05-27",end:"2026-06-10",status:"inprog", notes:"Draft and submit response to NAVSEA staff aug RFP (5 FTEs)."},
+  {id:5,  title:"Supply Chain Visibility Dashboard — Phase 1",       cat:"delivery", start:"2026-06-01",end:"2026-06-26",status:"planned",notes:"Build Power BI dashboard for Tier 1/2 supplier KPIs; connect to ERP."},
+  {id:6,  title:"New Hire Onboarding — 3 Consultants",               cat:"ops",      start:"2026-06-08",end:"2026-06-19",status:"planned",notes:"Orientation, clearance paperwork, system access for new hires."},
+  {id:7,  title:"Proposal: Workforce Analytics Platform — Army G1",  cat:"bizdev",   start:"2026-06-10",end:"2026-06-24",status:"planned",notes:"Full proposal for 12-month engagement; teaming with SAIC."},
+  {id:8,  title:"Monthly Financials & Utilisation Report",           cat:"ops",      start:"2026-06-29",end:"2026-06-30",status:"planned",notes:"June actuals, utilisation by project, forecast vs. budget update."},
+  {id:9,  title:"Power Automate: Contract Action Workflow",          cat:"delivery", start:"2026-07-01",end:"2026-07-22",status:"planned",notes:"Automate contract mod routing and obligating authority approvals."},
+  {id:10, title:"Mid-Year Strategic Review",                         cat:"ops",      start:"2026-07-07",end:"2026-07-09",status:"planned",notes:"Partner/director review of H1 performance; set H2 priorities."},
+  {id:11, title:"DIB Supplier Portal — Requirements Workshop",       cat:"delivery", start:"2026-07-13",end:"2026-07-17",status:"planned",notes:"3-day workshop to gather requirements for Power Pages supplier portal."},
+  {id:12, title:"Cleared Personnel Certification Renewals",          cat:"ops",      start:"2026-07-20",end:"2026-07-31",status:"planned",notes:"FSO coordinates SF-86 renewals and periodic reinvestigations."},
+  {id:13, title:"DIB Supplier Portal — Build Sprint 1",              cat:"delivery", start:"2026-08-03",end:"2026-08-21",status:"planned",notes:"Develop supplier registration, RFI response, and document upload modules."},
+  {id:14, title:"Proposal: Readiness Tracking App — USMC",          cat:"bizdev",   start:"2026-08-05",end:"2026-08-19",status:"planned",notes:"White paper + ROM for Power Apps unit readiness solution."},
+  {id:15, title:"Copilot Studio Chatbot Prototype — Acquisition",    cat:"delivery", start:"2026-08-10",end:"2026-08-28",status:"planned",notes:"Prototype FAR/DFARS guidance chatbot for contracting officers."},
+  {id:16, title:"Summer Intern Presentations & Evaluations",         cat:"ops",      start:"2026-08-24",end:"2026-08-28",status:"planned",notes:"Interns present capstone projects; FTE conversion decisions made."},
+  {id:17, title:"DIB Supplier Portal — Build Sprint 2 & UAT",       cat:"delivery", start:"2026-09-01",end:"2026-09-18",status:"planned",notes:"Complete portal build; run UAT with 10 pilot suppliers."},
+  {id:18, title:"Q3 Business Development Blitz",                     cat:"bizdev",   start:"2026-09-08",end:"2026-09-25",status:"planned",notes:"Target 15 new contacts; host two capability briefings in DC area."},
+  {id:19, title:"FY27 Staffing & Hiring Plan",                       cat:"ops",      start:"2026-09-14",end:"2026-09-25",status:"planned",notes:"Finalise headcount needs, job descriptions, and recruiter kick-off."},
+  {id:20, title:"Supply Chain Dashboard — Phase 2 Delivery",         cat:"delivery", start:"2026-09-22",end:"2026-09-30",status:"planned",notes:"Add predictive analytics layer; hand off to client PM team."},
+  {id:21, title:"Annual Security Training & Compliance Review",      cat:"ops",      start:"2026-10-01",end:"2026-10-15",status:"planned",notes:"Mandatory annual security awareness; CMMC gap assessment update."},
+  {id:22, title:"Power Platform COE Stand-Up — NAVSEA",              cat:"delivery", start:"2026-10-05",end:"2026-10-23",status:"planned",notes:"Establish Centre of Excellence governance, CoP, and training plan."},
+  {id:23, title:"Proposal: Enterprise Data Strategy — OSD",          cat:"bizdev",   start:"2026-10-12",end:"2026-10-30",status:"planned",notes:"Large opportunity; coordinate with 3 sub-contractors on technical approach."},
+  {id:24, title:"Quarterly All-Hands & Awards Ceremony",             cat:"ops",      start:"2026-10-28",end:"2026-10-29",status:"planned",notes:"Q3 results, project spotlights, performance recognitions."},
+  {id:25, title:"Acquisition Chatbot — Pilot Deployment",            cat:"delivery", start:"2026-11-02",end:"2026-11-20",status:"planned",notes:"Deploy Copilot Studio bot to 50 contracting officers; gather feedback."},
+  {id:26, title:"Year-End Proposal Surge — 3 Concurrent RFPs",       cat:"bizdev",   start:"2026-11-03",end:"2026-11-25",status:"planned",notes:"Manage simultaneous RFP responses for DLA, Army G4, and Air Force A4."},
+  {id:27, title:"FY27 Budget Submission",                            cat:"ops",      start:"2026-11-10",end:"2026-11-20",status:"planned",notes:"Prepare and submit firm FY27 budget; model three revenue scenarios."},
+  {id:28, title:"CMMC Level 2 Readiness Assessment",                 cat:"ops",      start:"2026-11-23",end:"2026-12-04",status:"planned",notes:"Engage C3PAO for pre-assessment; close open POA&M items."},
+  {id:29, title:"Year-End Client Satisfaction Surveys",              cat:"bizdev",   start:"2026-12-01",end:"2026-12-11",status:"planned",notes:"Deploy NPS + qualitative surveys to all active client stakeholders."},
+  {id:30, title:"2027 Strategic Plan & OKR Setting",                 cat:"ops",      start:"2026-12-07",end:"2026-12-18",status:"planned",notes:"Two-day offsite; define firm OKRs, target markets, and hiring goals."},
+  {id:31, title:"Acquisition Chatbot — Lessons Learned & Roadmap",   cat:"delivery", start:"2026-12-08",end:"2026-12-18",status:"planned",notes:"Document pilot results; propose roadmap for enterprise rollout."},
+  {id:32, title:"FY26 Close-Out & Holiday Schedule",                 cat:"ops",      start:"2026-12-21",end:"2026-12-31",status:"planned",notes:"Final invoicing, expense close-out, and firm holiday period."},
+];
+
+// [predecessor_id, successor_id, label]
+const DEPS = [
+  // Delivery chain
+  [2,  5,  "IL4 → Dashboard Ph1"],
+  [5,  20, "Dashboard Ph1 → Ph2"],
+  [11, 13, "Requirements → Sprint 1"],
+  [13, 17, "Sprint 1 → Sprint 2+UAT"],
+  [17, 22, "UAT → COE Stand-Up"],
+  [15, 25, "Prototype → Pilot"],
+  [25, 31, "Pilot → Lessons Learned"],
+  [9,  22, "Workflow → COE"],
+  // Biz Dev chain
+  [1,  4,  "Kick-off → NAVSEA RFP"],
+  [4,  7,  "NAVSEA → Workforce Proposal"],
+  [1,  14, "Kick-off → USMC Readiness"],
+  [7,  18, "Workforce → Q3 BD Blitz"],
+  [14, 23, "USMC → OSD Data Strategy"],
+  [18, 26, "Q3 Blitz → Year-End RFPs"],
+  [26, 29, "RFP Surge → Surveys"],
+  // Ops chain
+  [3,  10, "Q2 Review → Mid-Year Review"],
+  [6,  19, "Onboarding → Staffing Plan"],
+  [10, 24, "Mid-Year → All-Hands"],
+  [8,  27, "Financials → Budget"],
+  [19, 27, "Staffing → Budget"],
+  [21, 28, "Security → CMMC"],
+  [27, 30, "Budget → Strategic Plan"],
+  [30, 32, "Strategic Plan → Close-Out"],
+  // Cross-lane
+  [2,  9,  "IL4 → Contract Workflow"],
+  [6,  9,  "Onboarding → Contract Workflow"],
+];
+
+/* ═════════════════════════════════════════════════
+   STATE
+═════════════════════════════════════════════════ */
+const P_START = new Date("2026-05-18"); // start on a Monday
+const P_END   = new Date("2026-12-31");
+let   DAY_PX  = 3.6;
+const BASE_DAY_PX = 3.6;
+let   depsOn  = true;
+let   activeId = null;
+const hiddenCats = new Set();
+
+// per-task: absolute top px in chart-canvas, bar centre Y
+const barMeta = {}; // id → {x, w, cy_abs}
+
+/* ═════════════════════════════════════════════════
+   HELPERS
+═════════════════════════════════════════════════ */
+const dayMs    = 86400000;
+const totalDays = () => (P_END - P_START) / dayMs + 1;
+const dateX    = d => (new Date(d) - P_START) / dayMs * DAY_PX;
+const fmtDate  = d => new Date(d).toLocaleDateString("en-US",{month:"short",day:"numeric"});
+const durDays  = (s,e) => Math.round((new Date(e)-new Date(s))/dayMs)+1;
+const taskById = id => TASKS.find(t=>t.id===id);
+
+function getMondays() {
+  const out = []; let d = new Date(P_START);
+  while (d.getDay()!==1) d = new Date(d-dayMs);
+  while (d<=P_END) { out.push(new Date(d)); d = new Date(d.getTime()+7*dayMs); }
+  return out;
+}
+function isoWeek(d) {
+  const dt = new Date(d); dt.setHours(0,0,0,0);
+  dt.setDate(dt.getDate()+3-(dt.getDay()+6)%7);
+  const w1 = new Date(dt.getFullYear(),0,4);
+  return 1+Math.round(((dt-w1)/dayMs-3+(w1.getDay()+6)%7)/7);
+}
+function getMonths() {
+  const out = [];
+  for (let m=4; m<=11; m++) {
+    const first = new Date(2026,m,1), last = new Date(2026,m+1,0);
+    const s = first < P_START ? P_START : first;
+    const e = last  > P_END   ? P_END   : last;
+    out.push({ label: first.toLocaleDateString("en-US",{month:"long"}), x: dateX(s), w: (e-s)/dayMs*DAY_PX, even: m%2===0 });
+  }
+  return out;
+}
+const WEEKS = getMondays();
+const WEEK_W = () => 7*DAY_PX;
+
+/* lane config */
+const LANES = [
+  {key:"delivery", label:"Delivery",             cls:"delivery"},
+  {key:"bizdev",   label:"Business Development", cls:"bizdev"},
+  {key:"ops",      label:"Internal Operations",  cls:"ops"},
+];
+
+/* ═════════════════════════════════════════════════
+   RENDER HEADER
+═════════════════════════════════════════════════ */
+function renderHeader() {
+  const hdr  = document.getElementById("chart-header");
+  const tw   = totalDays()*DAY_PX;
+  const today = new Date();
+
+  // months
+  let mHTML = `<div class="month-strip" style="width:${tw}px;position:relative">`;
+  getMonths().forEach(mo=>{
+    mHTML += `<div class="month-cell${mo.even?' even':''}" style="left:${mo.x}px;width:${mo.w}px">${mo.label}</div>`;
+  });
+  mHTML += `</div>`;
+
+  // weeks
+  let wHTML = `<div class="week-strip" style="width:${tw}px;position:relative">`;
+  WEEKS.forEach(wk=>{
+    const x = dateX(wk), w = WEEK_W();
+    const isTodayWk = today>=wk && today<new Date(wk.getTime()+7*dayMs);
+    wHTML += `<div class="week-cell${isTodayWk?' today-col':''}" style="left:${x}px;width:${w}px">
+      <span class="wk-n">W${isoWeek(wk)}</span>
+      <span class="wk-d">${wk.toLocaleDateString("en-US",{month:"2-digit",day:"2-digit"})}</span>
+    </div>`;
+  });
+  wHTML += `</div>`;
+
+  hdr.innerHTML = mHTML + wHTML;
+}
+
+/* ═════════════════════════════════════════════════
+   RENDER LANES + ROWS
+═════════════════════════════════════════════════ */
+function renderLanes() {
+  const labelScroll  = document.getElementById("label-scroll");
+  const canvas       = document.getElementById("chart-canvas");
+  const tw           = totalDays()*DAY_PX;
+  let labelHTML = "";
+  let canvasHTML = ``;
+
+  // vertical grid lines
+  canvasHTML += `<div style="position:absolute;inset:0;pointer-events:none;z-index:0">`;
+  WEEKS.forEach(wk=>{
+    const x = dateX(wk);
+    canvasHTML += `<div class="vgrid-line" style="left:${x}px;background:var(--border)"></div>`;
+  });
+  canvasHTML += `</div>`;
+
+  let absY = 0; // track absolute Y for bar positioning
+
+  LANES.forEach((lane, li) => {
+    const tasks = TASKS.filter(t=>t.cat===lane.key);
+
+    /* label side */
+    labelHTML += `<div class="lane-group">
+      <div class="lane-hdr ${lane.cls}" onclick="toggleLane('${lane.key}')">
+        ${lane.label}
+        <span class="count">${tasks.length}</span>
+        <span class="lane-toggle">▾</span>
+      </div>`;
+    tasks.forEach(t=>{
+      labelHTML += `<div class="task-row" id="lr-${t.id}" data-id="${t.id}" onclick="selectTask(${t.id})">
+        <span class="task-num">${t.id}</span>
+        <div class="task-pip" style="background:${t.status==='inprog'?'var(--inprog)':'var(--border2)'}"></div>
+        <span class="task-name">${t.title}</span>
+      </div>`;
+    });
+    labelHTML += `</div>`;
+    if (li < LANES.length-1) labelHTML += `<div class="lane-spacer"></div>`;
+
+    /* chart side */
+    canvasHTML += `<div class="chart-lane" data-lane="${lane.key}" style="width:${tw}px">`;
+    canvasHTML += `<div class="chart-lane-hdr ${lane.cls}"></div>`;
+
+    absY += 38; // lane heading
+
+    tasks.forEach(t=>{
+      const x = dateX(t.start);
+      const w = Math.max(durDays(t.start,t.end)*DAY_PX, 24);
+      const cy = absY + 22; // row-h=44, bar-h=30, centre at 22
+      barMeta[t.id] = { x, w, cy_abs: cy };
+
+      const barCls = `bar ${lane.cls}${t.status==='inprog'?' inprog':''}`;
+      canvasHTML += `<div class="chart-task-row" id="cr-${t.id}" data-id="${t.id}">
+        <div class="${barCls}" id="bar-${t.id}"
+          style="left:${x}px;width:${w}px"
+          onmouseenter="showTip(event,${t.id})" onmouseleave="hideTip()"
+          onclick="selectTask(${t.id})">
+          <div class="bar-progress" style="width:${t.status==='inprog'?'40%':'0%'}"></div>
+          <span class="bar-label">${w>48 ? `#${t.id}` : ''}</span>
+        </div>
+      </div>`;
+
+      absY += 44; // row-h
+    });
+
+    canvasHTML += `</div>`;
+    if (li < LANES.length-1) {
+      canvasHTML += `<div class="chart-lane-spacer" style="width:${tw}px"></div>`;
+      absY += 8;
+    }
+  });
+
+  labelScroll.innerHTML = labelHTML;
+
+  // Inject into canvas (after the elements already there)
+  const existing = canvas.innerHTML;
+  canvas.innerHTML = existing + canvasHTML;
+  canvas.style.width  = tw + "px";
+
+  // Today line
+  const tl = document.getElementById("today-line");
+  tl.style.left   = dateX(new Date()) + "px";
+  tl.style.height = absY + "px";
+  tl.style.zIndex = 9;
+
+  // Sync label scroll with chart scroll
+  const chartPanel = document.getElementById("chart-panel");
+  const labelScrollEl = document.getElementById("label-scroll");
+  chartPanel.addEventListener("scroll", () => {
+    labelScrollEl.scrollTop = chartPanel.scrollTop;
+  });
+  labelScrollEl.addEventListener("scroll", () => {
+    chartPanel.scrollTop = labelScrollEl.scrollTop;
+  });
+}
+
+/* ═════════════════════════════════════════════════
+   DEPENDENCY LINES
+═════════════════════════════════════════════════ */
+const CAT_COLORS = {delivery:"#1a5fb4", bizdev:"#8b4513", ops:"#1a6b3a"};
+
+function renderDeps(focusId=null) {
+  const svg = document.getElementById("dep-svg");
+  const canvas = document.getElementById("chart-canvas");
+  const h = canvas.offsetHeight || 2000;
+  const tw = totalDays()*DAY_PX;
+  svg.setAttribute("width",  tw);
+  svg.setAttribute("height", h);
+  svg.innerHTML = "";
+
+  if (!depsOn && focusId===null) return;
+
+  DEPS.forEach(([from,to]) => {
+    const fp = barMeta[from], tp = barMeta[to];
+    if (!fp || !tp) return;
+
+    const isFocused = focusId!==null && (from===focusId || to===focusId);
+    if (focusId!==null && !isFocused && !depsOn) return;
+
+    const opac = focusId===null ? 0.55
+               : isFocused     ? 1.0
+               :                 0.1;
+    const sw   = isFocused ? 2.2 : 1.5;
+
+    // from task cat for colour
+    const ft   = taskById(from);
+    const color = CAT_COLORS[ft?.cat] || "#888";
+    const dash  = isFocused ? "none" : "5,3";
+
+    // Bezier: exit right edge of from-bar → enter left edge of to-bar
+    const x1 = fp.x + fp.w + 2;
+    const y1 = fp.cy_abs;
+    const x2 = tp.x - 2;
+    const y2 = tp.cy_abs;
+    const mid = (x1+x2)/2;
+    const cp1x = Math.max(mid, x1+20);
+    const cp2x = Math.min(mid, x2-20);
+
+    // vertical routing if bars overlap horizontally (cross-lane or same lane backtrack)
+    let d;
+    if (x2 > x1 + 10) {
+      d = `M${x1},${y1} C${cp1x},${y1} ${cp2x},${y2} ${x2},${y2}`;
+    } else {
+      // Route around: go right a bit, drop/rise, come in from the right
+      const ox = x1 + 24;
+      const side = y2 > y1 ? 1 : -1;
+      d = `M${x1},${y1} L${ox},${y1} L${ox},${(y1+y2)/2} L${x2-20},${(y1+y2)/2} L${x2-20},${y2} L${x2},${y2}`;
+    }
+
+    const path = document.createElementNS("http://www.w3.org/2000/svg","path");
+    path.setAttribute("d", d);
+    path.setAttribute("fill","none");
+    path.setAttribute("stroke", color);
+    path.setAttribute("stroke-width", sw);
+    path.setAttribute("stroke-dasharray", dash);
+    path.setAttribute("opacity", opac);
+    path.setAttribute("stroke-linecap","round");
+    svg.appendChild(path);
+
+    // arrowhead
+    const arr = document.createElementNS("http://www.w3.org/2000/svg","polygon");
+    const as = isFocused ? 7 : 5;
+    arr.setAttribute("points",`${x2},${y2} ${x2-as},${y2-as*0.55} ${x2-as},${y2+as*0.55}`);
+    arr.setAttribute("fill", color);
+    arr.setAttribute("opacity", opac);
+    svg.appendChild(arr);
+  });
+}
+
+/* ═════════════════════════════════════════════════
+   TOOLTIP
+═════════════════════════════════════════════════ */
+const TIP = document.getElementById("tip");
+
+function showTip(e, id) {
+  if (activeId !== null) return; // sidebar open
+  const t = taskById(id);
+  if (!t) return;
+  const preds = DEPS.filter(([,to])=>to===id).map(([f])=>f);
+  const succs = DEPS.filter(([fr])=>fr===id).map(([,to])=>to);
+  const catLabel = {delivery:"Delivery",bizdev:"Biz Dev",ops:"Operations"};
+  TIP.innerHTML = `
+    <div class="tip-cat ${t.cat}">${catLabel[t.cat]}</div>
+    <div class="tip-title">${t.title}</div>
+    <div class="tip-grid">
+      <span class="tip-lbl">Start</span><span class="tip-val">${fmtDate(t.start)}</span>
+      <span class="tip-lbl">End</span><span class="tip-val">${fmtDate(t.end)}</span>
+      <span class="tip-lbl">Duration</span><span class="tip-val">${durDays(t.start,t.end)} days</span>
+      <span class="tip-lbl">Status</span><span class="tip-val">${t.status==='inprog'?'🔴 In Progress':'⚪ Planned'}</span>
+      <span class="tip-lbl">Follows</span><span class="tip-val">${preds.length?preds.map(i=>`#${i}`).join(", "):"—"}</span>
+      <span class="tip-lbl">Precedes</span><span class="tip-val">${succs.length?succs.map(i=>`#${i}`).join(", "):"—"}</span>
+    </div>
+    <div class="tip-notes">${t.notes}</div>`;
+  TIP.classList.add("show");
+  moveTip(e);
+}
+function moveTip(e) {
+  const pad=14, tw=292, th=200;
+  let x=e.clientX+pad, y=e.clientY+pad;
+  if (x+tw>window.innerWidth)  x=e.clientX-tw-pad;
+  if (y+th>window.innerHeight) y=e.clientY-th-pad;
+  TIP.style.left=x+"px"; TIP.style.top=y+"px";
+}
+function hideTip() { TIP.classList.remove("show"); }
+document.addEventListener("mousemove", e=>{ if(TIP.classList.contains("show")) moveTip(e); });
+
+/* ═════════════════════════════════════════════════
+   TASK SELECTION / SIDEBAR
+═════════════════════════════════════════════════ */
+function selectTask(id) {
+  if (activeId===id) { closeSidebar(); return; }
+  activeId = id;
+  hideTip();
+
+  // highlight rows + bars
+  TASKS.forEach(t=>{
+    const lr = document.getElementById(`lr-${t.id}`);
+    const cr = document.getElementById(`cr-${t.id}`);
+    const bar = document.getElementById(`bar-${t.id}`);
+    const connected = isConnected(id, t.id);
+    if (lr) lr.classList.toggle("highlighted", t.id===id);
+    if (cr) cr.classList.toggle("highlighted", t.id===id);
+    if (bar) bar.classList.toggle("dimmed", !connected && t.id!==id);
+  });
+
+  renderDeps(id);
+  openSidebar(id);
+}
+
+function isConnected(focusId, checkId) {
+  if (focusId===checkId) return true;
+  return DEPS.some(([f,t])=>(f===focusId&&t===checkId)||(t===focusId&&f===checkId));
+}
+
+function openSidebar(id) {
+  const t = taskById(id);
+  if (!t) return;
+  const preds = DEPS.filter(([,to])=>to===id).map(([f])=>f);
+  const succs = DEPS.filter(([fr])=>fr===id).map(([,to])=>to);
+  const catLabel = {delivery:"Delivery",bizdev:"Business Development",ops:"Internal Operations"};
+  const catCls   = t.cat;
+
+  document.getElementById("sidebar-title").textContent = t.title;
+  document.getElementById("sidebar-body").innerHTML = `
+    <div class="sb-row">
+      <div class="sb-lbl">Category</div>
+      <div class="sb-val" style="color:var(--${catCls==='bizdev'?'biz':catCls==='ops'?'ops':'del'})">${catLabel[t.cat]}</div>
+    </div>
+    <div class="sb-row">
+      <div class="sb-lbl">Status</div>
+      <div class="sb-val">${t.status==='inprog'?'🔴 In Progress':'⚪ Planned'}</div>
+    </div>
+    <div class="sb-row">
+      <div class="sb-lbl">Start Date</div>
+      <div class="sb-val">${fmtDate(t.start)}</div>
+    </div>
+    <div class="sb-row">
+      <div class="sb-lbl">End Date</div>
+      <div class="sb-val">${fmtDate(t.end)}</div>
+    </div>
+    <div class="sb-row">
+      <div class="sb-lbl">Duration</div>
+      <div class="sb-val">${durDays(t.start,t.end)} calendar days</div>
+    </div>
+    ${preds.length ? `<div class="sb-row">
+      <div class="sb-lbl">Predecessors</div>
+      <div class="sb-val">${preds.map(i=>{const tt=taskById(i);return `<span class="dep-chip ${tt.cat}" onclick="selectTask(${i})">#${i} ${tt.title.substring(0,24)}…</span>`;}).join('')}</div>
+    </div>` : ''}
+    ${succs.length ? `<div class="sb-row">
+      <div class="sb-lbl">Successors</div>
+      <div class="sb-val">${succs.map(i=>{const tt=taskById(i);return `<span class="dep-chip ${tt.cat}" onclick="selectTask(${i})">#${i} ${tt.title.substring(0,24)}…</span>`;}).join('')}</div>
+    </div>` : ''}
+    <div class="sb-row">
+      <div class="sb-lbl">Notes</div>
+      <div class="sb-notes">${t.notes}</div>
+    </div>`;
+
+  document.getElementById("sidebar").classList.add("open");
+}
+
+function closeSidebar() {
+  activeId = null;
+  document.getElementById("sidebar").classList.remove("open");
+  TASKS.forEach(t=>{
+    const bar = document.getElementById(`bar-${t.id}`);
+    const lr  = document.getElementById(`lr-${t.id}`);
+    const cr  = document.getElementById(`cr-${t.id}`);
+    if (bar) bar.classList.remove("dimmed");
+    if (lr)  lr.classList.remove("highlighted");
+    if (cr)  cr.classList.remove("highlighted");
+  });
+  renderDeps();
+}
+
+/* ═════════════════════════════════════════════════
+   TOGGLE DEPS
+═════════════════════════════════════════════════ */
+function toggleDeps() {
+  depsOn = !depsOn;
+  document.getElementById("dep-btn").classList.toggle("active", depsOn);
+  renderDeps(activeId);
+}
+
+/* ═════════════════════════════════════════════════
+   TOGGLE CATEGORY
+═════════════════════════════════════════════════ */
+function toggleCat(cat) {
+  hiddenCats.has(cat) ? hiddenCats.delete(cat) : hiddenCats.add(cat);
+  const leg = document.querySelector(`.leg[data-cat="${cat}"]`);
+  if (leg) leg.classList.toggle("muted", hiddenCats.has(cat));
+  TASKS.filter(t=>t.cat===cat).forEach(t=>{
+    const lr  = document.getElementById(`lr-${t.id}`);
+    const cr  = document.getElementById(`cr-${t.id}`);
+    const bar = document.getElementById(`bar-${t.id}`);
+    const vis = hiddenCats.has(cat) ? "none" : "";
+    if (lr)  { lr.style.display=vis; }
+    if (cr)  { cr.style.display=vis; }
+    if (bar) { bar.style.opacity=hiddenCats.has(cat)?'0':''; }
+  });
+}
+
+/* ═════════════════════════════════════════════════
+   SCROLL TO TODAY
+═════════════════════════════════════════════════ */
+function scrollToToday() {
+  const cp  = document.getElementById("chart-panel");
+  const x   = dateX(new Date());
+  const vis = cp.offsetWidth;
+  cp.scrollTo({ left: Math.max(0, x - vis/2), behavior:"smooth" });
+}
+
+/* ═════════════════════════════════════════════════
+   ZOOM
+═════════════════════════════════════════════════ */
+function zoom(delta) {
+  DAY_PX = Math.max(1.5, Math.min(10, DAY_PX + delta));
+  document.getElementById("zoom-lbl").textContent = Math.round(DAY_PX/BASE_DAY_PX*100)+"%";
+  rebuildChart();
+}
+
+function rebuildChart() {
+  // reset bar meta
+  Object.keys(barMeta).forEach(k=>delete barMeta[k]);
+  // re-derive WEEKS widths (week-cell widths change)
+  // clear and re-render everything
+  const canvas = document.getElementById("chart-canvas");
+  canvas.innerHTML = `<div id="today-line"><div id="today-flag">TODAY</div></div><svg id="dep-svg"></svg>`;
+  renderHeader();
+  renderLanes();
+  renderDeps(activeId);
+}
+
+/* ═════════════════════════════════════════════════
+   LANE COLLAPSE (future toggle)
+═════════════════════════════════════════════════ */
+function toggleLane(key) { /* no-op for now, lanes stay open */ }
+
+/* ═════════════════════════════════════════════════
+   INIT
+═════════════════════════════════════════════════ */
+renderHeader();
+renderLanes();
+renderDeps();
+setTimeout(scrollToToday, 100);
+</script>
+</body>
+</html>
